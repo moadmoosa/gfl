@@ -63,8 +63,6 @@
         <input type="radio" name="imageSource"  value="none" />
         <input type="radio" name="printPath"    value="agent" />
         <input type="radio" name="printPath"    value="serial" checked />
-        <input type="radio" name="labelHeight"  value="12" checked />
-        <input type="radio" name="labelHeight"  value="9" />
         <input type="radio" name="stdPref"      value="auto" checked />
         <input type="radio" name="stdPref"      value="ISO" />
         <input type="radio" name="stdPref"      value="DIN" />
@@ -309,9 +307,19 @@
           </div>
           <div class="height-toggle">
             <span class="mini-label">Height</span>
-            <button class="ht-btn ht-active" data-h="12">12mm</button>
+            <button class="ht-btn" data-h="6">6</button>
             <span class="ht-sep">/</span>
-            <button class="ht-btn" data-h="9">9mm</button>
+            <button class="ht-btn" data-h="9">9</button>
+            <span class="ht-sep">/</span>
+            <button class="ht-btn ht-active" data-h="12">12</button>
+            <span class="ht-sep">/</span>
+            <button class="ht-btn" data-h="15">15</button>
+            <span class="ht-sep">/</span>
+            <button class="ht-btn" data-h="18">18</button>
+            <span class="ht-sep">/</span>
+            <button class="ht-btn" data-h="24">24</button>
+            <input type="number" id="labelHeightCustom" class="ht-input" min="4" max="50" step="0.5" value="12" title="Custom label height (mm)" aria-label="Custom label height in mm" />
+            <span class="ht-unit">mm</span>
           </div>
         </div>
         <div class="stage">

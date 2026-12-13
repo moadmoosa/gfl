@@ -524,6 +524,22 @@ async function printViaThermal() {
   }
 }
 
+// When the main Height changes, pick the thermal label with that height
+// (keeping the current length if possible). Leaves the choice alone if none match.
+function thermalMatchHeight(h) {
+  const sel = document.getElementById('thermalSize');
+  if (!sel || !sel.options.length) return;
+  const opts = [...sel.options].map(o => o.value.split('x').map(Number));
+  const cur = sel.value.split('x').map(Number);
+  if (cur[1] === h) return;
+  const same = opts.filter(([, oh]) => oh === h);
+  if (!same.length) return;
+  const pick = same.reduce((b, o) => Math.abs(o[0] - cur[0]) < Math.abs(b[0] - cur[0]) ? o : b);
+  sel.value = pick.join('x');
+  thermalSaveSettings();
+  thermalUpdatePreview();
+}
+
 function initThermal() {
   const modelSel = document.getElementById('thermalModel');
   if (!modelSel) return;

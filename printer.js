@@ -34,8 +34,10 @@ async function pollAgentStatus() {
   }
 }
 
+// Brother printers only take real TZe widths: snap the label height to the nearest one.
 function getTapeHeightMm() {
-  return parseInt(document.querySelector('input[name="labelHeight"]:checked')?.value || '12', 10);
+  const h = getLabelHeight();
+  return [4, 6, 9, 12, 18, 24].reduce((best, t) => Math.abs(t - h) < Math.abs(best - h) ? t : best, 12);
 }
 
 function getAutoCut() {

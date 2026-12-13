@@ -727,6 +727,20 @@ select.form-input {
 .ht-btn:hover { color: var(--ink); }
 .ht-btn.ht-active { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .ht-sep { color: var(--rule); font-size: 0.82rem; }
+.ht-input {
+  width: 4.2em;
+  margin-left: 8px;
+  padding: 2px 4px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  border-radius: 0;
+  outline: none;
+}
+.ht-input:focus { border-color: var(--accent); }
+.ht-unit { font-size: 0.75rem; color: var(--ink-3); }
 
 /* ─── Stage (dot-grid canvas area) ──────────────────────────────────────────── */
 

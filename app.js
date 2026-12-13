@@ -267,15 +267,33 @@ function initViewChips() {
 
 // ─── Height Toggle ────────────────────────────────────────────────────────────
 
+const LS_HEIGHT_KEY = 'gfl.labelHeight';
+let labelHeightMm = (() => {
+  const v = parseFloat(localStorage.getItem(LS_HEIGHT_KEY));
+  return v >= 4 && v <= 50 ? v : 12;
+})();
+
+function setLabelHeight(h) {
+  h = Math.round(Math.min(50, Math.max(4, h)) * 2) / 2;   // 0.5 mm steps
+  labelHeightMm = h;
+  try { localStorage.setItem(LS_HEIGHT_KEY, String(h)); } catch {}
+  document.querySelectorAll('.ht-btn').forEach(b => b.classList.toggle('ht-active', parseFloat(b.dataset.h) === h));
+  const input = document.getElementById('labelHeightCustom');
+  if (input && parseFloat(input.value) !== h) input.value = String(h);
+  onLabelHeightChange();
+}
+
 function initHeightToggle() {
   document.querySelectorAll('.ht-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.ht-btn').forEach(b => b.classList.remove('ht-active'));
-      btn.classList.add('ht-active');
-      document.querySelector(`input[name="labelHeight"][value="${btn.dataset.h}"]`).checked = true;
-      onLabelHeightChange();
-    });
+    btn.addEventListener('click', () => setLabelHeight(parseFloat(btn.dataset.h)));
   });
+  const input = document.getElementById('labelHeightCustom');
+  input?.addEventListener('change', () => {
+    const v = parseFloat(input.value);
+    if (Number.isFinite(v)) setLabelHeight(v); else input.value = String(labelHeightMm);
+  });
+  input?.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+  setLabelHeight(labelHeightMm);
 }
 
 // ─── Output Tabs ──────────────────────────────────────────────────────────────
@@ -738,7 +756,13 @@ function onMeasureSystemChange() {
 
 function onLabelHeightChange() {
   const h = getLabelHeight();
-  document.getElementById('labelSizeInfo').textContent = `${LABEL_WIDTH_MM}.0 × ${h}.0 mm`;
+  document.getElementById('labelSizeInfo').textContent = `${LABEL_WIDTH_MM.toFixed(1)} × ${h.toFixed(1)} mm`;
+  const media = document.getElementById('mediaInfo');
+  if (media) {
+    const tape = getTapeHeightMm();
+    media.textContent = tape === h ? 'Brother TZe tape' : `Brother: ${tape} mm tape`;
+  }
+  if (typeof thermalMatchHeight === 'function') thermalMatchHeight(h);
   updateLabelPxInfo();
   scheduleRender();
 }
@@ -774,7 +798,7 @@ function getMeasureSystem() {
 }
 
 function getLabelHeight() {
-  return parseInt(document.querySelector('input[name="labelHeight"]:checked')?.value || '12', 10);
+  return labelHeightMm;
 }
 
 function getStdPref() {
