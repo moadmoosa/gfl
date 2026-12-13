@@ -431,6 +431,7 @@ async function addToQueue() {
         const content = buildLabelContent();
         printQueue.push({
           canvas,
+          content,
           name: content.primaryText || '(untitled)',
           note: content.secondaryText || '',
           heightMm: getLabelHeight(),
@@ -442,6 +443,7 @@ async function addToQueue() {
       const content = buildLabelContent();
       printQueue.push({
         canvas,
+        content,
         name: content.primaryText || '(untitled)',
         note: content.secondaryText || '',
         heightMm: getLabelHeight(),

@@ -4,9 +4,9 @@
 // (https://github.com/tomLadder/thermoprint, MIT licence, © tomLadder).
 // Speaks Web Bluetooth directly — Chrome / Edge on desktop or Android.
 //
-// Pipeline: GFL label canvas → crop away Brother tape margins → fit into the
-// thermal label at 8 dots/mm (203 dpi) → rotate 90° CW (print head runs across
-// the label height) → threshold/dither → 1bpp → protocol commands → BLE with
+// Pipeline: label content laid out natively at the thermal label's size and
+// 8 dots/mm (203 dpi), no resampling → rotate 90° CW (the print head spans the
+// label height) → threshold/dither → 1bpp → protocol commands → BLE with
 // credit-based flow control.
 
 const THERMAL_DOTS_PER_MM = 8;
@@ -287,35 +287,55 @@ class ThermalPrinter {
 
 // ─── Image: GFL canvas → 1bpp bitmap for the thermal head ───────────────────
 
-function thermalRenderBitmap(srcCanvas, s) {
-  const [lw, lh] = s.size;                                   // label mm (length × height)
+// Lay the label out natively for the thermal label at exactly 8 dots/mm —
+// no resampling, so text and line art stay as crisp as the head allows.
+async function thermalRenderNative(content, s) {
+  const [lw, lh] = s.size;
   const W = Math.round(lw * THERMAL_DOTS_PER_MM);
   const H = Math.round(lh * THERMAL_DOTS_PER_MM);
+  const m = Math.max(0, Math.min(s.marginMm, lh / 2 - 1));
+  const cw = lw - 2 * m, ch = lh - 2 * m;
 
-  // Content area of the GFL label (exclude Brother tape lead/trail/top margins).
-  const scale = srcCanvas.width / LABEL_WIDTH_MM;            // source px per mm
-  const cw = LABEL_WIDTH_MM - LABEL_MARGIN_LEFT - LABEL_MARGIN_RIGHT;
-  const ch = srcCanvas.height / scale - LABEL_MARGIN_TOP * 2;
-  const sx = LABEL_MARGIN_LEFT * scale, sy = LABEL_MARGIN_TOP * scale;
-
-  // Fit inside the label with the chosen margin, preserving aspect ratio.
-  const m = Math.max(0, s.marginMm);
-  const availW = Math.max(1, lw - 2 * m), availH = Math.max(1, lh - 2 * m);
-  let k = Math.min(availW / cw, availH / ch);
-  if (!s.fill) k = Math.min(k, 1);                           // never enlarge unless asked
-  const dw = cw * k * THERMAL_DOTS_PER_MM, dh = ch * k * THERMAL_DOTS_PER_MM;
+  const src = document.createElement('canvas');
+  await renderLabel(src, { widthMm: cw, heightMm: ch, scale: THERMAL_DOTS_PER_MM, content: { ...content, showMargins: false } });
 
   const flat = document.createElement('canvas');
   flat.width = W; flat.height = H;
-  const fctx = flat.getContext('2d');
-  fctx.fillStyle = '#fff';
-  fctx.fillRect(0, 0, W, H);
-  fctx.imageSmoothingQuality = 'high';
-  fctx.drawImage(srcCanvas, sx, sy, cw * scale, ch * scale,
-    (W - dw) / 2 + (s.offsetXmm || 0) * THERMAL_DOTS_PER_MM,
-    (H - dh) / 2 + (s.offsetYmm || 0) * THERMAL_DOTS_PER_MM, dw, dh);
+  const ctx = flat.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  const d = THERMAL_DOTS_PER_MM;
+  // 1:1 pixel copy of the content area (renderLabel adds Brother margins around it).
+  ctx.drawImage(src, Math.round(LABEL_MARGIN_LEFT * d), Math.round(LABEL_MARGIN_TOP * d),
+    Math.round(cw * d), Math.round(ch * d),
+    Math.round(m * d), Math.round(m * d), Math.round(cw * d), Math.round(ch * d));
+  return flat;
+}
 
-  // Rotate 90° clockwise: the print head spans the label height.
+// Fallback for queue items saved without their content: resample the Brother canvas.
+function thermalResampleCanvas(srcCanvas, s) {
+  const [lw, lh] = s.size;
+  const W = Math.round(lw * THERMAL_DOTS_PER_MM), H = Math.round(lh * THERMAL_DOTS_PER_MM);
+  const scale = srcCanvas.width / LABEL_WIDTH_MM;
+  const cw = LABEL_WIDTH_MM - LABEL_MARGIN_LEFT - LABEL_MARGIN_RIGHT;
+  const ch = srcCanvas.height / scale - LABEL_MARGIN_TOP * 2;
+  const m = Math.max(0, s.marginMm);
+  const k = Math.min((lw - 2 * m) / cw, (lh - 2 * m) / ch);
+  const dw = cw * k * THERMAL_DOTS_PER_MM, dh = ch * k * THERMAL_DOTS_PER_MM;
+  const flat = document.createElement('canvas');
+  flat.width = W; flat.height = H;
+  const ctx = flat.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(srcCanvas, LABEL_MARGIN_LEFT * scale, LABEL_MARGIN_TOP * scale, cw * scale, ch * scale,
+    (W - dw) / 2, (H - dh) / 2, dw, dh);
+  return flat;
+}
+
+// Label-oriented canvas → rotated 1bpp bitmap for the print head.
+function thermalToBitmap(flat, s) {
+  const W = flat.width, H = flat.height;
   const rot = document.createElement('canvas');
   rot.width = H; rot.height = W;
   const rctx = rot.getContext('2d');
@@ -337,8 +357,7 @@ function thermalRenderBitmap(srcCanvas, s) {
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
       if (black[y * w + x]) data[y * bytesPerRow + (x >> 3)] |= 0x80 >> (x & 7);
-
-  return { bitmap: { data, width: w, height: h, bytesPerRow }, preview: flat };
+  return { data, width: w, height: h, bytesPerRow };
 }
 
 function thermalDither(g, w, h) {
@@ -372,9 +391,8 @@ function thermalSettings() {
     paperType: document.getElementById('thermalPaper').value,
     density: parseInt(document.getElementById('thermalDensity').value, 10),
     marginMm: parseFloat(document.getElementById('thermalMargin').value) || 0,
-    fill: document.getElementById('thermalFill').checked,
     dither: document.getElementById('thermalDither').checked,
-    threshold: 160,
+    threshold: parseInt(document.getElementById('thermalWeight').value, 10) || 140,
   };
 }
 
@@ -413,23 +431,26 @@ async function thermalUpdatePreview() {
   const box = document.getElementById('thermalPreview');
   if (!box || document.getElementById('outBodyThermal').hidden) return;
   try {
-    const { preview, bitmap } = thermalRenderBitmap(await getPrintCanvas(), thermalSettings());
+    const st = thermalSettings();
+    const flat = await thermalRenderNative(buildLabelContent(), st);
+    const bitmap = thermalToBitmap(flat, st);
     // Show exactly what the head will burn: un-rotate the 1bpp bitmap.
     const c = document.createElement('canvas');
-    c.width = preview.width; c.height = preview.height;
+    c.width = flat.width; c.height = flat.height;
     const ctx = c.getContext('2d');
     const img = ctx.createImageData(c.width, c.height);
     for (let y = 0; y < bitmap.height; y++)
       for (let x = 0; x < bitmap.width; x++) {
         const on = bitmap.data[y * bitmap.bytesPerRow + (x >> 3)] & (0x80 >> (x & 7));
-        // bitmap (x,y) → label (px = y, py = H-1-x)
-        const i = ((bitmap.width - 1 - x) * c.width + y) * 4;
+        const i = ((bitmap.width - 1 - x) * c.width + y) * 4;   // bitmap (x,y) → label (y, W-1-x)
         const v = on ? 20 : 255;
         img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
       }
     ctx.putImageData(img, 0, 0);
     box.innerHTML = '';
     box.appendChild(c);
+    const info = document.getElementById('thermalPreviewInfo');
+    if (info) info.textContent = `${st.size[0]} × ${st.size[1]} mm · ${c.width} × ${c.height} dots · laid out natively, no resampling`;
   } catch (e) {
     console.warn('[thermal] preview failed', e);
   }
@@ -464,24 +485,25 @@ async function printViaThermal() {
     }
 
     const useQueue = printQueue.length > 0;
-    let canvases;
+    const jobs = [];   // label-oriented canvases at 8 dots/mm
     if (useQueue) {
-      canvases = printQueue.map(item => item.canvas);
+      for (const item of printQueue) {
+        jobs.push(item.content ? await thermalRenderNative(item.content, s) : thermalResampleCanvas(item.canvas, s));
+      }
     } else {
-      const n = isBatch() ? getLengths().length : 1;
-      canvases = [];
+      const count = isBatch() ? getLengths().length : 1;
       const saved = batchIndex;
-      for (let i = 0; i < n; i++) {
-        setButtonState(btn, n > 1 ? `Rendering ${i + 1} / ${n}…` : 'Rendering…', true);
+      for (let i = 0; i < count; i++) {
+        setButtonState(btn, count > 1 ? `Rendering ${i + 1} / ${count}…` : 'Rendering…', true);
         batchIndex = i;
-        canvases.push(await getPrintCanvas());
+        jobs.push(await thermalRenderNative(buildLabelContent(), s));
       }
       batchIndex = saved;
     }
 
-    const n = canvases.length;
+    const n = jobs.length;
     for (let i = 0; i < n; i++) {
-      const { bitmap } = thermalRenderBitmap(canvases[i], s);
+      const bitmap = thermalToBitmap(jobs[i], s);
       await thermalPrinter.printBitmap(bitmap, s, (sent, total) => {
         const pct = Math.round(sent / total * 100);
         setButtonState(btn, n > 1 ? `Printing ${i + 1} / ${n} · ${pct}%` : `Printing… ${pct}%`, true);
@@ -512,13 +534,13 @@ function initThermal() {
   thermalPopulateSizes(saved);
   if (saved.density) document.getElementById('thermalDensity').value = String(saved.density);
   if (saved.marginMm != null) document.getElementById('thermalMargin').value = String(saved.marginMm);
-  if (saved.fill != null) document.getElementById('thermalFill').checked = saved.fill;
+  if (saved.threshold) document.getElementById('thermalWeight').value = String(saved.threshold);
   if (saved.dither != null) document.getElementById('thermalDither').checked = saved.dither;
 
   const onChange = () => { thermalSaveSettings(); thermalUpdatePreview(); };
   modelSel.addEventListener('change', () => { thermalPopulateSizes(); onChange(); });
   document.getElementById('thermalPaper').addEventListener('change', () => { thermalPopulateSizes(); onChange(); });
-  ['thermalSize', 'thermalDensity', 'thermalMargin', 'thermalFill', 'thermalDither']
+  ['thermalSize', 'thermalDensity', 'thermalMargin', 'thermalWeight', 'thermalDither']
     .forEach(id => document.getElementById(id).addEventListener('change', onChange));
 
   document.getElementById('printThermalBtn').addEventListener('click', printViaThermal);

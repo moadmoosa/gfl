@@ -439,16 +439,21 @@
               </select>
             </label>
             <label class="out-scale">Margin
-              <input type="number" id="thermalMargin" class="thermal-num" value="0.5" min="0" max="5" step="0.5" /> mm
+              <input type="number" id="thermalMargin" class="thermal-num" value="1" min="0" max="5" step="0.5" /> mm
             </label>
           </div>
           <div class="thermal-row">
-            <label class="out-check"><input type="checkbox" id="thermalFill" checked /> Scale to fill label</label>
+            <label class="out-scale">Line weight
+              <select id="thermalWeight" class="thermal-select">
+                <option value="100">Thin</option><option value="140" selected>Normal</option><option value="185">Bold</option>
+              </select>
+            </label>
             <label class="out-check"><input type="checkbox" id="thermalDither" /> Dither (photos)</label>
             <span class="out-hint">Bluetooth label printers via Web Bluetooth — Chrome/Edge (desktop or Android). No pairing in OS settings needed.</span>
           </div>
           <div class="thermal-preview-wrap">
-            <span class="mini-label">Thermal preview (203 dpi)</span>
+            <span class="mini-label">Thermal preview — exact dots</span>
+            <span id="thermalPreviewInfo" class="out-hint"></span>
             <div id="thermalPreview" class="thermal-preview"></div>
           </div>
         </div>
