@@ -19,6 +19,26 @@ A browser-based label generator for [Gridfinity](https://www.youtube.com/watch?v
 - Favorites system with import/export
 - Batch printing with a queue
 
+## Thermal BLE printers (Marklife P15 / P12 / P7 / M60)
+
+The **Print · Thermal BLE** output tab prints to cheap Bluetooth thermal label
+printers straight from the browser using Web Bluetooth (Chrome / Edge on desktop
+or Android, page served over https). No OS pairing, drivers or agent needed.
+
+| Printer family | Protocol | Paper |
+|---|---|---|
+| Marklife P15, P15S, P7, LP15, S15/S12, P1s and clones | L11 | die-cut |
+| Marklife P12, P11, LP90 | L11 | die-cut or continuous |
+| Marklife M60, X2 | X2 (zlib raster) | die-cut or continuous |
+
+The label is cropped to its content area, fitted onto the chosen thermal label
+size (e.g. 40 × 12 mm) at 203 dpi, rotated for the print head and sent with the
+printer's credit-based flow control. A live 1-bit preview shows exactly what
+will print. Queue and batch printing work the same as the other print paths.
+
+Protocol details are ported from
+[thermoprint](https://github.com/tomLadder/thermoprint) by tomLadder (MIT).
+
 ## Design Goals
 
 The hardware-standards pipeline is built around two principles:

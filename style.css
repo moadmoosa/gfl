@@ -1076,6 +1076,36 @@ select.form-input {
 }
 #printScale:focus { border-color: var(--accent); }
 
+/* ─── Thermal BLE tab ────────────────────────────────────────────────────────── */
+
+.out-body.thermal-body { flex-direction: column; align-items: stretch; gap: 10px; }
+.thermal-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.thermal-select, .thermal-num {
+  padding: 5px 8px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  border-radius: 0;
+  outline: none;
+}
+.thermal-select:focus, .thermal-num:focus { border-color: var(--accent); }
+.thermal-num { width: 4.5em; }
+.thermal-link {
+  border: none; background: none; padding: 0;
+  color: var(--ink-3); font-size: 0.75rem; text-decoration: underline; cursor: pointer;
+}
+.thermal-preview-wrap { display: flex; flex-direction: column; gap: 6px; }
+.thermal-preview canvas {
+  display: block;
+  image-rendering: pixelated;
+  width: min(100%, 480px);
+  height: auto;
+  border: 1px dashed var(--rule);
+  background: #fff;
+}
+
 /* ─── Responsive ─────────────────────────────────────────────────────────────── */
 
 @media (max-width: 900px) {

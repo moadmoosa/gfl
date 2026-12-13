@@ -135,7 +135,9 @@ function bindEvents() {
         agentBtn.click();
       } else {
         const serialBtn = document.getElementById('printSerialBtn');
+        const thermalBtn = document.getElementById('printThermalBtn');
         if (serialBtn && !document.getElementById('outBodySerial').hidden) serialBtn.click();
+        else if (thermalBtn && !thermalBtn.disabled && !document.getElementById('outBodyThermal').hidden) thermalBtn.click();
       }
     }
     if (e.shiftKey && e.key === 'Enter') {
@@ -165,6 +167,7 @@ function bindEvents() {
   pollAgentStatus();
   document.getElementById('printAgentBtn')?.addEventListener('click', printViaAgent);
   document.getElementById('printSerialBtn')?.addEventListener('click', printViaSerial);
+  initThermal();
 }
 
 // ─── Segmented Controls ───────────────────────────────────────────────────────
@@ -290,6 +293,8 @@ function initOutputTabs() {
       document.getElementById('outBodyAgent').hidden    = tabId !== 'agent';
       document.getElementById('outBodySerial').hidden   = tabId !== 'serial';
       document.getElementById('outBodyDownload').hidden = tabId !== 'download';
+      document.getElementById('outBodyThermal').hidden  = tabId !== 'thermal';
+      if (tabId === 'thermal') thermalUpdatePreview();
       // sync hidden printPath radio
       if (tabId === 'agent')  document.querySelector('input[name="printPath"][value="agent"]').checked  = true;
       if (tabId === 'serial') document.querySelector('input[name="printPath"][value="serial"]').checked = true;
@@ -401,6 +406,11 @@ function updatePrintBtnLabel() {
   if (btn && !btn.disabled) btn.textContent = `Print ${n} label${n > 1 ? 's' : ''} →`;
   const sBtn = document.getElementById('printSerialBtn');
   if (sBtn) sBtn.textContent = n > 1 ? `Connect & Print ${n} labels` : 'Connect & Print';
+  const tBtn = document.getElementById('printThermalBtn');
+  if (tBtn && !tBtn.disabled) {
+    const verb = (typeof thermalPrinter !== 'undefined' && thermalPrinter?.connected) ? 'Print' : 'Connect & Print';
+    tBtn.textContent = n > 1 ? `${verb} ${n} labels` : verb;
+  }
 }
 
 // ─── Print Queue ──────────────────────────────────────────────────────────────

@@ -325,7 +325,7 @@
         <div class="preview-footer">
           <span id="labelSizeInfo">35.0 × 12.0 mm</span>
           <span id="labelPxInfo"></span>
-          <span>Brother TZe tape</span>
+          <span id="mediaInfo">Brother TZe tape</span>
           <span class="preview-footer-spacer"></span>
           <button type="button" id="addToQueueBtn" class="add-queue-btn">+ Add to Queue</button>
         </div>
@@ -385,6 +385,7 @@
         <div class="out-tabs" role="tablist">
           <button class="out-tab"                data-tab="agent"    role="tab" aria-selected="false">Print · USB Agent</button>
           <button class="out-tab out-tab-active" data-tab="serial"   role="tab" aria-selected="true">Print · Web Serial</button>
+          <button class="out-tab"                data-tab="thermal"  role="tab" aria-selected="false">Print · Thermal BLE</button>
           <button class="out-tab"                data-tab="download" role="tab" aria-selected="false">Download PNG</button>
         </div>
 
@@ -417,6 +418,41 @@
           <button type="button" id="printSerialBtn" class="btn-primary">Connect &amp; Print</button>
         </div>
 
+        <!-- Thermal BLE tab (Marklife P15 / P12 / P7 / M60) -->
+        <div class="out-body thermal-body" id="outBodyThermal" role="tabpanel" hidden>
+          <div class="thermal-row">
+            <div class="agent-row">
+              <span class="status-dot" id="thermalDot"></span>
+              <span id="thermalStatusLabel" class="out-status">Not connected</span>
+              <button type="button" id="thermalDisconnectBtn" class="thermal-link" hidden>Disconnect</button>
+            </div>
+            <span class="out-spacer"></span>
+            <button type="button" id="printThermalBtn" class="btn-primary">Connect &amp; Print</button>
+          </div>
+          <div class="thermal-row">
+            <label class="out-scale">Printer <select id="thermalModel" class="thermal-select"></select></label>
+            <label class="out-scale">Paper <select id="thermalPaper" class="thermal-select"></select></label>
+            <label class="out-scale">Label <select id="thermalSize" class="thermal-select"></select></label>
+            <label class="out-scale">Darkness
+              <select id="thermalDensity" class="thermal-select">
+                <option value="1">Light</option><option value="2" selected>Normal</option><option value="3">Dark</option>
+              </select>
+            </label>
+            <label class="out-scale">Margin
+              <input type="number" id="thermalMargin" class="thermal-num" value="0.5" min="0" max="5" step="0.5" /> mm
+            </label>
+          </div>
+          <div class="thermal-row">
+            <label class="out-check"><input type="checkbox" id="thermalFill" checked /> Scale to fill label</label>
+            <label class="out-check"><input type="checkbox" id="thermalDither" /> Dither (photos)</label>
+            <span class="out-hint">Bluetooth label printers via Web Bluetooth — Chrome/Edge (desktop or Android). No pairing in OS settings needed.</span>
+          </div>
+          <div class="thermal-preview-wrap">
+            <span class="mini-label">Thermal preview (203 dpi)</span>
+            <div id="thermalPreview" class="thermal-preview"></div>
+          </div>
+        </div>
+
         <!-- Download tab -->
         <div class="out-body" id="outBodyDownload" role="tabpanel" hidden>
           <span class="out-hint mini-label">Scale</span>
@@ -436,6 +472,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
 <script src="printer.js"></script>
+<script src="thermal.js"></script>
 <script src="renderer.js"></script>
 <script src="catalog.js"></script>
 <script src="app.js"></script>
